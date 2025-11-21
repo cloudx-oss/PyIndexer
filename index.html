@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport"/>
+  <link crossorigin="anonymous" href="https://cdnjs.cloudflare.com/ajax/libs/skeleton/2.0.4/skeleton.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600&amp;display=swap" rel="stylesheet" type="text/css"/>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet"/>
+  <link href="static/index_styles.css" rel="stylesheet"/>
+  <script src="https://code.jquery.com/jquery-latest.min.js">
+  </script>
+  <script src="static/pypi_checker.js" type="text/javascript">
+  </script>
+  <title>
+   CloudX Labs Python Package Index
+  </title>
+  <style>
+   body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: linear-gradient(to bottom right, #f8f9fa, #ffffff);
+      font-family: 'Montserrat', sans-serif;
+      color: #2c3e50;
+      line-height: 1.6;
+    }
+    .header {
+      padding-top: 10px;
+      text-align: center;
+    }
+    .header img {
+      width: 20%; /* Reduced size */
+      max-width: 100%;
+      margin-bottom: 5px; /* Reduce space below the logo */
+    }
+    .title {
+      margin-top: 5px; /* Reduce space above the title */
+    }
+  </style>
+ </head>
+ <body>
+  <div class="container">
+   <section class="header">
+    <div>
+     <img src="./logo.webp"/>
+    </div>
+    <h2 class="title">
+     CloudX Labs PyPi Server
+    </h2>
+   </section>
+   <code>
+    <span style="color:gray;">
+     alias python=python3 # on macOS/Linux
+    </span>
+    <br/>
+    <span style="color:black;">
+     python -m pip install &lt;package name&gt; --extra-index-url https://cloudx-oss.github.io/PyIndexer/packages/
+    </span>
+    <br/>
+    <span style="color:black;">
+     python -m pip install &lt;package name&gt; --upgrade --extra-index-url https://cloudx-oss.github.io/PyIndexer/packages/
+    </span>
+   </code>
+   <hr/>
+   <div class="actions-row">
+    <button class="icon-btn delete-btn" onclick="openDeleteDialog()" title="Delete Package">
+     <i class="fas fa-trash-alt">
+     </i>
+    </button>
+    <button class="icon-btn search-btn" onclick="openSearchDialog()" title="Search Packages">
+     <i class="fas fa-search">
+     </i>
+    </button>
+   </div>
+   <div class="card-container">
+    <h6 class="text-header">
+     Packages
+    </h6>
+   </div>
+  </div>
+ </body>
+</html>

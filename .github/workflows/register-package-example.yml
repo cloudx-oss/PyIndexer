@@ -1,0 +1,119 @@
+# EXAMPLE WORKFLOW - Copy this to your package repository's .github/workflows/ directory
+# This workflow registers your package in the PyIndexer index when you publish a release
+
+name: Register Package in PyIndexer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Package version (e.g., 1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.meta.outputs.name }}
+      version: ${{ steps.meta.outputs.version }}
+      description: ${{ steps.meta.outputs.description }}
+      homepage: ${{ steps.meta.outputs.homepage }}
+      owner: ${{ steps.meta.outputs.owner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Extract package metadata
+        id: meta
+        run: |
+          # Extract package name - customize based on your project structure
+          # Option 1: From setup.py
+          PACKAGE_NAME=$(python -c "import setuptools; import os; os.chdir('.'); print(setuptools.find_packages()[0] if setuptools.find_packages() else 'your-package-name')" 2>/dev/null || echo "your-package-name")
+          
+          # Option 2: From pyproject.toml (if using modern Python packaging)
+          # PACKAGE_NAME=$(python -c "import tomli; data = tomli.load(open('pyproject.toml', 'rb')); print(data['project']['name'])" 2>/dev/null || echo "your-package-name")
+          
+          # Option 3: Hardcode your package name
+          # PACKAGE_NAME="your-package-name"
+          
+          # Get version from release tag or input
+          VERSION="${{ github.event.release.tag_name || inputs.version }}"
+          # Remove 'v' prefix if present
+          VERSION="${VERSION#v}"
+          
+          # Get description from release body or use default
+          DESCRIPTION="${{ github.event.release.body || 'Python package hosted on GitHub' }}"
+          # Take first line only
+          DESCRIPTION=$(echo "$DESCRIPTION" | head -n 1)
+          
+          # Get homepage URL
+          HOMEPAGE="${{ github.event.repository.html_url }}"
+          
+          # Get owner/author
+          OWNER="${{ github.repository_owner }}"
+          
+          echo "name=$PACKAGE_NAME" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "description=$DESCRIPTION" >> $GITHUB_OUTPUT
+          echo "homepage=$HOMEPAGE" >> $GITHUB_OUTPUT
+          echo "owner=$OWNER" >> $GITHUB_OUTPUT
+          
+          echo "Extracted metadata:"
+          echo "  Name: $PACKAGE_NAME"
+          echo "  Version: $VERSION"
+          echo "  Description: $DESCRIPTION"
+          echo "  Homepage: $HOMEPAGE"
+          echo "  Owner: $OWNER"
+
+  register:
+    needs: [metadata]
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      
+      - name: Checkout PyIndexer repository
+        uses: actions/checkout@v4
+        with:
+          # IMPORTANT: Replace with your PyIndexer repository (e.g., cloudx-oss/PyIndexer)
+          # No token needed for open source repositories - uses default GITHUB_TOKEN
+          repository: <your-username>/<pyindexer-repo-name>
+          ref: main
+          path: .
+      
+      - name: Register Package
+        env:
+          PKG_ACTION: REGISTER
+          PKG_NAME: ${{ needs.metadata.outputs.name }}
+          PKG_VERSION: ${{ needs.metadata.outputs.version }}
+          PKG_AUTHOR: ${{ needs.metadata.outputs.owner }}
+          PKG_SHORT_DESC: ${{ needs.metadata.outputs.description }}
+          PKG_HOMEPAGE: ${{ needs.metadata.outputs.homepage }}
+        run: |
+          echo "Registering package: $PKG_NAME version $PKG_VERSION"
+          echo "Author: $PKG_AUTHOR"
+          echo "Description: $PKG_SHORT_DESC"
+          echo "Homepage: $PKG_HOMEPAGE"
+          pip install beautifulsoup4
+          python .github/actions.py
+      
+      - name: Commit and push PyIndexer repository
+        env:
+          PKG_NAME: ${{ needs.metadata.outputs.name }}
+          PKG_VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          export COMMIT_MESSAGE="Register $PKG_NAME::$PKG_VERSION in PyPI index"
+          git config user.name "GitHub Actions Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "$COMMIT_MESSAGE" || exit 0
+          git push
